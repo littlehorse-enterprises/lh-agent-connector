@@ -121,7 +121,7 @@ public class StructDefResolver {
                 resolveReferences(type.getInlineMapDef().getKeyType(), definitions);
                 resolveReferences(type.getInlineMapDef().getValueType(), definitions);
             }
-            case PRIMITIVE_TYPE, DEFINEDTYPE_NOT_SET -> {
+            case PRIMITIVE_TYPE, INLINE_ENUM_DEF, DEFINEDTYPE_NOT_SET -> {
                 // These types cannot reference another StructDef.
             }
         }

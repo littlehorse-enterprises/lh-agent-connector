@@ -56,6 +56,7 @@ public final class JsonTransformer {
             case DOUBLE -> new JsonPrimitive(finiteDouble(value.getDouble()));
             case BOOL -> new JsonPrimitive(value.getBool());
             case STR -> new JsonPrimitive(value.getStr());
+            case ENUM -> new JsonPrimitive(value.getEnum().getName());
             case INT -> new JsonPrimitive(value.getInt());
             case BYTES ->
                 new JsonPrimitive(
@@ -123,7 +124,7 @@ public final class JsonTransformer {
                                 key.getUtcTimestamp().getNanos())
                         .toString();
             case VALUE_NOT_SET -> "null";
-            case JSON_OBJ, JSON_ARR, STRUCT, ARRAY, MAP ->
+            case JSON_OBJ, JSON_ARR, STRUCT, ARRAY, MAP, ENUM ->
                 throw new IllegalArgumentException(
                         "Cannot serialize a non-primitive LittleHorse map key as JSON: "
                                 + key.getValueCase());

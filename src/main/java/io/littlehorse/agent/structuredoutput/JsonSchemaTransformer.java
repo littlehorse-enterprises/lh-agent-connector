@@ -3,6 +3,7 @@ package io.littlehorse.agent.structuredoutput;
 import dev.langchain4j.model.chat.request.json.JsonAnyOfSchema;
 import dev.langchain4j.model.chat.request.json.JsonArraySchema;
 import dev.langchain4j.model.chat.request.json.JsonBooleanSchema;
+import dev.langchain4j.model.chat.request.json.JsonEnumSchema;
 import dev.langchain4j.model.chat.request.json.JsonIntegerSchema;
 import dev.langchain4j.model.chat.request.json.JsonNullSchema;
 import dev.langchain4j.model.chat.request.json.JsonNumberSchema;
@@ -12,6 +13,7 @@ import dev.langchain4j.model.chat.request.json.JsonSchema;
 import dev.langchain4j.model.chat.request.json.JsonSchemaElement;
 import dev.langchain4j.model.chat.request.json.JsonStringSchema;
 
+import io.littlehorse.sdk.common.proto.EnumMemberDef;
 import io.littlehorse.sdk.common.proto.InlineStructDef;
 import io.littlehorse.sdk.common.proto.StructDef;
 import io.littlehorse.sdk.common.proto.StructDefId;
@@ -114,6 +116,13 @@ final class JsonSchemaTransformer {
         return switch (typeDefinition.getDefinedTypeCase()) {
             case PRIMITIVE_TYPE ->
                 toJsonSchemaElement(typeDefinition.getPrimitiveType(), description);
+            case INLINE_ENUM_DEF ->
+                JsonEnumSchema.builder()
+                        .description(description)
+                        .enumValues(typeDefinition.getInlineEnumDef().getMembersList().stream()
+                                .map(EnumMemberDef::getName)
+                                .toList())
+                        .build();
             case INLINE_ARRAY_DEF ->
                 JsonArraySchema.builder()
                         .description(description)
@@ -190,7 +199,7 @@ final class JsonSchemaTransformer {
                 references.addAll(referencedStructDefIds(type.getInlineMapDef().getValueType()));
                 yield references;
             }
-            case PRIMITIVE_TYPE, DEFINEDTYPE_NOT_SET -> Set.of();
+            case PRIMITIVE_TYPE, INLINE_ENUM_DEF, DEFINEDTYPE_NOT_SET -> Set.of();
         };
     }
 
