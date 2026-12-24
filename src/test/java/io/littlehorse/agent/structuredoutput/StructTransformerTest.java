@@ -5,8 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.google.protobuf.ByteString;
 
+import dev.langchain4j.model.chat.request.json.JsonEnumSchema;
+import dev.langchain4j.model.chat.request.json.JsonObjectSchema;
+
 import io.littlehorse.sdk.common.LHLibUtil;
+import io.littlehorse.sdk.common.proto.EnumMemberDef;
 import io.littlehorse.sdk.common.proto.InlineArrayDef;
+import io.littlehorse.sdk.common.proto.InlineEnumDef;
 import io.littlehorse.sdk.common.proto.InlineMapDef;
 import io.littlehorse.sdk.common.proto.InlineStruct;
 import io.littlehorse.sdk.common.proto.InlineStructDef;
@@ -23,6 +28,36 @@ import java.time.Instant;
 import java.util.Map;
 
 class StructTransformerTest {
+
+    @Test
+    void roundTripsDeclaredEnumMembersAndRejectsUnknownNames() {
+        TypeDefinition status = TypeDefinition.newBuilder()
+                .setInlineEnumDef(InlineEnumDef.newBuilder()
+                        .addMembers(EnumMemberDef.newBuilder().setName("READY").setBackingValue(1))
+                        .addMembers(EnumMemberDef.newBuilder().setName("DONE").setBackingValue(2)))
+                .build();
+        StructDef root = struct(
+                id("result", 1),
+                InlineStructDef.newBuilder()
+                        .putFields("status", required(status))
+                        .build());
+        assertThat(JsonSchemaTransformer.fromStruct(root, Map.of()).rootElement())
+                .isInstanceOfSatisfying(
+                        JsonObjectSchema.class, schema -> assertThat(schema.properties())
+                                .containsEntry(
+                                        "status",
+                                        JsonEnumSchema.builder()
+                                                .enumValues("READY", "DONE")
+                                                .build()));
+        String json = "{\"status\":\"READY\"}";
+        InlineStruct result = StructTransformer.fromJson(json, root, Map.of());
+        assertThat(value(result, "status").getEnum().getName()).isEqualTo("READY");
+        assertThat(JsonTransformer.fromStruct(result).toString()).isEqualTo(json);
+        assertThatThrownBy(
+                        () -> StructTransformer.fromJson("{\"status\":\"OTHER\"}", root, Map.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("unknown enum member: OTHER");
+    }
 
     @Test
     void transformsJsonUsingTheResolvedStructDefinitionGraph() {

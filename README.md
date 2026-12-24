@@ -50,6 +50,8 @@ input is set to `STRUCT`, `agent.user-message-template` is required. When output
 `agent.task.output.struct.name` is required and its StructDef is fetched and exposed as a
 conditional application-scoped `OutputStructDefCache` CDI bean. The cache contains the root
 StructDef, all transitively referenced version-pinned StructDefs, and the generated JSON schema.
+Inline enum fields use member names as JSON strings, not their numeric backing values. The
+generated schema lists the allowed names, and the connector rejects undeclared names in model output.
 The output version is optional; when `agent.task.output.struct.version` is omitted, the latest root
 version (`-1`) is checked on each schema request and the snapshot is refreshed only when its
 concrete version changes.

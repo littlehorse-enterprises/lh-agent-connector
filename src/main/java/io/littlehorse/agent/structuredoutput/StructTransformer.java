@@ -11,6 +11,7 @@ import com.google.protobuf.ByteString;
 
 import io.littlehorse.sdk.common.LHLibUtil;
 import io.littlehorse.sdk.common.proto.Array;
+import io.littlehorse.sdk.common.proto.Enum;
 import io.littlehorse.sdk.common.proto.InlineMapDef;
 import io.littlehorse.sdk.common.proto.InlineStruct;
 import io.littlehorse.sdk.common.proto.InlineStructDef;
@@ -116,6 +117,19 @@ public final class StructTransformer {
 
         return switch (definition.getDefinedTypeCase()) {
             case PRIMITIVE_TYPE -> toPrimitive(element, definition.getPrimitiveType(), path);
+            case INLINE_ENUM_DEF -> {
+                if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+                    throw failure(path, "expected an enum member name");
+                }
+                String name = element.getAsString();
+                if (definition.getInlineEnumDef().getMembersList().stream()
+                        .noneMatch(member -> member.getName().equals(name))) {
+                    throw failure(path, "unknown enum member: " + name);
+                }
+                yield VariableValue.newBuilder()
+                        .setEnum(Enum.newBuilder().setName(name))
+                        .build();
+            }
             case INLINE_ARRAY_DEF ->
                 toArray(
                         element,
